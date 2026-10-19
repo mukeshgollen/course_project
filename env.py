@@ -32,7 +32,9 @@ class Env:
         self.u, self.e = np.r_[u, rng.uniform(-np.pi, np.pi)], np.r_[e, rng.uniform(-np.pi, np.pi)]
         self.enemy_policy = str(enemy_policy or rng.choice(POLICIES))
         self.enemy = Enemy(self.enemy_policy, c, self.obs, self.goal, np.random.default_rng(rng.integers(1 << 31)))
-        self.drone = Drone(c, u, np.random.default_rng(rng.integers(1 << 31)))
+        self.drone = Drone(c, e, np.random.default_rng(rng.integers(1 << 31)))
+        self.drone.kf.update(e)
+        self.drone.sees = True
         self.field = goal_field(self.goal, self.obs, c.size)
         self.t, self.last_u, self.msg, self.hist = 0, np.zeros(2), None, deque(maxlen=c.H)
         self.min_dist = np.linalg.norm(self.u[:2] - self.e[:2])

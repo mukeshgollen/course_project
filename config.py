@@ -47,7 +47,7 @@ class Config:
     k_msg: int = 2
     tau: int = 2
     H: int = 10
-    T: int = 20
+    T: int = 40
     K: int = 12
     cv_vel_noise: float = 0.1
     N: int = 256
@@ -59,5 +59,5 @@ class Config:
     w_o: float = 50.0
     w_u: float = 0.01
     obs_margin: float = 0.3
-    q: np.ndarray = field(default_factory=lambda: np.zeros(20))
+    q: np.ndarray = field(default_factory=lambda: np.zeros(40))
     maps: dict = field(default_factory=_maps)
