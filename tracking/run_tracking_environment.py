@@ -4,9 +4,9 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 import numpy as np
-from tracking_environment import TrackingConfig, ObstacleWorld, EnemyMotion, POLICIES
-from ugv_estimator import UGVEstimator
-from drone_controller import DroneController
+from tracking.tracking_environment import TrackingConfig, ObstacleWorld, EnemyMotion, POLICIES
+from tracking.ugv_estimator import UGVEstimator
+from tracking.drone_controller import DroneController
 
 
 def simulate(policy, cfg=None, seed=7, predictor=None):

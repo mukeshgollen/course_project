@@ -1,10 +1,10 @@
 """Pursuit-evasion environment."""
 from collections import deque
 import numpy as np
-from config import Config
-from dynamics import unicycle, in_collision, goal_field
-from enemies import Enemy, POLICIES
-from drone import Drone
+from pursuit_evasion.config import Config
+from pursuit_evasion.dynamics import unicycle, in_collision, goal_field
+from pursuit_evasion.enemies import Enemy, POLICIES
+from pursuit_evasion.drone import Drone
 
 
 class Env:

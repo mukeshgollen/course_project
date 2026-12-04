@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
-from tracking_environment import TrackingConfig, ObstacleWorld, EnemyMotion, POLICIES
-from run_tracking_environment import simulate, ellipse_geometry
+from tracking.tracking_environment import TrackingConfig, ObstacleWorld, EnemyMotion, POLICIES
+from tracking.run_tracking_environment import simulate, ellipse_geometry
 
 
 class TrackingEnvironmentTests(unittest.TestCase):

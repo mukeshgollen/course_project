@@ -1,6 +1,6 @@
 """MPPI planner for U."""
 import numpy as np
-from dynamics import unicycle, wrap, field_lookup
+from pursuit_evasion.dynamics import unicycle, wrap, field_lookup
 
 
 class MPPI:

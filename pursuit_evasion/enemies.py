@@ -1,7 +1,7 @@
 """Enemy UGV policies with limited sensing."""
 import copy
 import numpy as np
-from dynamics import wrap, los_clear, in_collision
+from pursuit_evasion.dynamics import wrap, los_clear, in_collision
 
 POLICIES = ["pursue", "intercept", "patrol", "mixed"]
 

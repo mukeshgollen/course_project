@@ -10,7 +10,7 @@ def render(source, output, fps=10, speed=2.):
     import matplotlib.pyplot as plt
     from matplotlib.animation import FuncAnimation, FFMpegWriter, writers
     from matplotlib.patches import Ellipse
-    from run_tracking_environment import draw_world, ellipse_geometry
+    from tracking.run_tracking_environment import draw_world, ellipse_geometry
     if not writers.is_available('ffmpeg'):
         raise RuntimeError('ffmpeg is required to write MP4 videos')
     with np.load(source) as saved:

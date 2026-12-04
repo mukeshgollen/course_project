@@ -4,10 +4,10 @@ import csv
 import os
 import time
 import numpy as np
-from config import Config
-from env import Env
-from mppi import MPPI
-from predictors import make
+from pursuit_evasion.config import Config
+from pursuit_evasion.env import Env
+from pursuit_evasion.mppi import MPPI
+from pursuit_evasion.predictors import make
 
 MAPS = ["open", "corridor", "cluttered"]
 
@@ -63,7 +63,7 @@ def main():
     ap.add_argument("--map", default="all", choices=MAPS + ["all"])
     ap.add_argument("--enemy", default=None, choices=["pursue", "intercept", "patrol", "mixed"])
     ap.add_argument("--seed", type=int, default=10000)
-    ap.add_argument("--out", default="results/eval.csv")
+    ap.add_argument("--out", default="results/pursuit_evasion/eval.csv")
     a = ap.parse_args()
     cfg, rows = Config(), []
     for name in a.predictor:

@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from chance_mpc import ChanceConstrainedMPC, MPCConfig
+from tracking.chance_mpc import ChanceConstrainedMPC, MPCConfig
 
 
 class ChanceMPCTests(unittest.TestCase):

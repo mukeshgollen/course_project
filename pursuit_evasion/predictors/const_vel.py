@@ -1,6 +1,6 @@
 """Constant-velocity predictor."""
 import numpy as np
-from predictors.base import Predictor
+from pursuit_evasion.predictors.base import Predictor
 
 
 class ConstVelPredictor(Predictor):

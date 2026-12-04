@@ -4,10 +4,10 @@ from dataclasses import asdict
 import json
 from pathlib import Path
 import numpy as np
-from chance_mpc import ChanceConstrainedMPC, MPCConfig
-from tracking_environment import TrackingConfig, ObstacleWorld, POLICIES
-from ugv_predictor import UGVTrajectoryPredictor
-from run_tracking_environment import simulate, draw_world
+from tracking.chance_mpc import ChanceConstrainedMPC, MPCConfig
+from tracking.tracking_environment import TrackingConfig, ObstacleWorld, POLICIES
+from tracking.ugv_predictor import UGVTrajectoryPredictor
+from tracking.run_tracking_environment import simulate, draw_world
 
 
 def path_reference(position, route, count, dt, speed):
@@ -129,7 +129,7 @@ def main():
     plot(data, base.with_suffix('.png'))
     print(json.dumps(summary, indent=2), flush=True)
     if args.mp4:
-        from animate_predictions import render
+        from tracking.animate_predictions import render
         render(base.with_suffix('.npz'), base.with_suffix('.mp4'))
     if not args.no_show:
         plt.show()

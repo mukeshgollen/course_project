@@ -3,7 +3,7 @@
 ```bash
 source .venv-estimation/bin/activate
 pip install -r requirements-estimation.txt
-python run_friendly_mpc.py --policy periodic --no-show --mp4
+python -m tracking.run_friendly_mpc --policy periodic --no-show --mp4
 ```
 
 Outputs: `results/friendly_mpc/periodic.png`, `.mp4`, `.npz`, and `.json`.
@@ -26,7 +26,7 @@ policies: the enemy does not react to the friendly. Future true positions are
 used only in collision audits and visualization, never in planning. Interactive
 pursuit/evasion policies would require an integrated simulator loop instead.
 
-`chance_mpc.py` is the standalone planner. `run_friendly_mpc.py` supplies the
+`tracking/chance_mpc.py` is the standalone planner. `tracking/run_friendly_mpc.py` supplies the
 scene, static A* reference path, receding-horizon execution and results. The
 MP4 includes the friendly UGV in green, its current planned path, and its goal.
 

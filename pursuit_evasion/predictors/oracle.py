@@ -1,7 +1,7 @@
 """Oracle predictor rolled out from a copy of the true enemy."""
 import numpy as np
-from dynamics import unicycle, in_collision
-from predictors.base import Predictor
+from pursuit_evasion.dynamics import unicycle, in_collision
+from pursuit_evasion.predictors.base import Predictor
 
 
 class OraclePredictor(Predictor):

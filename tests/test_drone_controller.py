@@ -1,6 +1,6 @@
 import unittest
 import numpy as np
-from drone_controller import DroneController
+from tracking.drone_controller import DroneController
 
 
 class ControllerTests(unittest.TestCase):

@@ -1,5 +1,5 @@
 """Diffusion predictor stub."""
-from predictors.base import Predictor
+from pursuit_evasion.predictors.base import Predictor
 
 
 class DiffusionPredictor(Predictor):

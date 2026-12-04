@@ -1,8 +1,8 @@
 """Animate one episode."""
 import argparse
 import matplotlib
-from config import Config
-from run_eval import episode, MAPS
+from pursuit_evasion.config import Config
+from pursuit_evasion.run_eval import episode, MAPS
 
 
 def animate(log, cfg, out=None, stride=2):

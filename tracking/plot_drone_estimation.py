@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 import numpy as np
-from drone_estimator import DroneEstimator
+from tracking.drone_estimator import DroneEstimator
 
 
 def main():
@@ -11,7 +11,7 @@ def main():
     parser.add_argument('--dt', type=float, default=0.1, help='IMU interval in seconds')
     parser.add_argument('--gps-every', type=int, default=10, help='IMU intervals per GPS update')
     parser.add_argument('--seed', type=int, default=7)
-    parser.add_argument('--output', type=Path, default=Path('results/drone_estimation.png'))
+    parser.add_argument('--output', type=Path, default=Path('results/estimation/drone_estimation.png'))
     parser.add_argument('--no-show', action='store_true', help='save without opening a window')
     args = parser.parse_args()
     if args.dt <= 0 or args.duration < args.dt or args.gps_every < 1:

@@ -3,9 +3,9 @@ import argparse
 import csv
 from pathlib import Path
 import numpy as np
-from tracking_environment import TrackingConfig, POLICIES
-from run_tracking_environment import simulate, draw_world, ellipse_geometry
-from ugv_predictor import UGVTrajectoryPredictor
+from tracking.tracking_environment import TrackingConfig, POLICIES
+from tracking.run_tracking_environment import simulate, draw_world, ellipse_geometry
+from tracking.ugv_predictor import UGVTrajectoryPredictor
 
 
 def evaluate(data, warmup=5.):

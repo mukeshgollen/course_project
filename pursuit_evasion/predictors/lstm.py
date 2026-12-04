@@ -3,8 +3,8 @@ import argparse
 import numpy as np
 import torch
 import torch.nn as nn
-from config import Config
-from predictors.base import Predictor, to_ego, from_ego
+from pursuit_evasion.config import Config
+from pursuit_evasion.predictors.base import Predictor, to_ego, from_ego
 
 SCALE, VS = 10.0, 100.0
 

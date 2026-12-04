@@ -2,12 +2,12 @@
 import argparse
 import os
 import numpy as np
-from config import Config
-from env import Env
-from mppi import MPPI
-from dynamics import goal_field
-from predictors.const_vel import ConstVelPredictor
-from predictors.base import to_ego
+from pursuit_evasion.config import Config
+from pursuit_evasion.env import Env
+from pursuit_evasion.mppi import MPPI
+from pursuit_evasion.dynamics import goal_field
+from pursuit_evasion.predictors.const_vel import ConstVelPredictor
+from pursuit_evasion.predictors.base import to_ego
 
 MAPS = ["open", "corridor", "cluttered"]
 

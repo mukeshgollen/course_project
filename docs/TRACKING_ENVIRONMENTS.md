@@ -4,9 +4,9 @@ Run from the project directory in the estimation environment:
 
 ```bash
 source .venv-estimation/bin/activate
-python run_tracking_environment.py --policy all
-python run_tracking_environment.py --policy zigzag --duration 160
-python run_tracking_environment.py --policy random_walk --seed 12 --gif --no-show
+python -m tracking.run_tracking_environment --policy all
+python -m tracking.run_tracking_environment --policy zigzag --duration 160
+python -m tracking.run_tracking_environment --policy random_walk --seed 12 --gif --no-show
 ```
 
 `--no-show` saves plots without opening windows. `--gif` additionally saves
@@ -52,7 +52,7 @@ receive no policy, route, obstacle map or true UGV state.
 
 ## Parameters
 
-Edit `TrackingConfig` in `tracking_environment.py`. All new environment settings
+Edit `TrackingConfig` in `tracking/tracking_environment.py`. All new environment settings
 are centralized there, separate from previous standalone demo scripts:
 
 | Parameter | Default |
@@ -70,7 +70,7 @@ are centralized there, separate from previous standalone demo scripts:
 | `ugv_radius` | 0.3 m |
 | `random_turn_seconds` | 1 s |
 
-These defaults preserve the values present in `plot_controlled_following.py`
+These defaults preserve the values present in `tracking/plot_controlled_following.py`
 at creation of this environment. They do not automatically track later edits
 in that old demo. Measurement periods and duration must be integer multiples
 of dt; validation rejects incompatible rates. Bias initial uncertainty and bias
@@ -104,11 +104,11 @@ NPZ outputs contain `ugv_position_cov` and `drone_position_cov` for all times.
 ## Future UGV trajectory prediction
 
 ```bash
-python evaluate_predictions.py --policy all --horizon 3
-python evaluate_predictions.py --policy zigzag --horizon 5 --no-show
+python -m tracking.evaluate_predictions --policy all --horizon 3
+python -m tracking.evaluate_predictions --policy zigzag --horizon 5 --no-show
 ```
 
-`ugv_predictor.py` implements the planner-facing `UGVTrajectoryPredictor` API:
+`tracking/ugv_predictor.py` implements the planner-facing `UGVTrajectoryPredictor` API:
 
 ```python
 predictor = UGVTrajectoryPredictor(dt=0.1, horizon=3.0, acceleration_walk=0.03)
@@ -156,11 +156,11 @@ calibrated safety bounds for avoidance. Noise and motion settings are preserved.
 
 ## Prediction MP4 videos
 
-After running `evaluate_predictions.py`, render its saved causal forecasts:
+After running `tracking/evaluate_predictions.py`, render its saved causal forecasts:
 
 ```bash
-python animate_predictions.py --policy all
-python animate_predictions.py --policy zigzag --speed 1 --fps 10
+python -m tracking.animate_predictions --policy all
+python -m tracking.animate_predictions --policy zigzag --speed 1 --fps 10
 ```
 
 MP4s are written to `results/predictions/videos/` using ffmpeg (required on PATH).

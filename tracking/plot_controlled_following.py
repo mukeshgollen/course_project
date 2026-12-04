@@ -2,8 +2,8 @@
 import argparse
 from pathlib import Path
 import numpy as np
-from ugv_estimator import UGVEstimator
-from drone_controller import DroneController
+from tracking.ugv_estimator import UGVEstimator
+from tracking.drone_controller import DroneController
 
 
 def simulate(seed=7):
@@ -72,7 +72,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', type=int, default=7)
     parser.add_argument('--no-show', action='store_true')
-    parser.add_argument('--output', type=Path, default=Path('results/controlled_following.png'))
+    parser.add_argument('--output', type=Path, default=Path('results/following/controlled_following.png'))
     args = parser.parse_args()
     import matplotlib
     if args.no_show:

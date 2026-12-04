@@ -17,14 +17,14 @@ python3 -m venv .venv-estimation
 source .venv-estimation/bin/activate
 pip install -r requirements-estimation.txt
 python -m unittest discover -s tests -v
-python plot_drone_estimation.py
+python -m tracking.plot_drone_estimation
 ```
 
 The demo simulates 60 seconds of planar motion with a 10 Hz IMU and 1 Hz GPS.
-It saves `results/drone_estimation.png` and opens the plot: trajectory and GPS
+It saves `results/estimation/drone_estimation.png` and opens the plot: trajectory and GPS
 samples, position error, velocity, and accelerometer bias. These are online
 estimates, not retrospectively smoothed trajectories. For a terminal without a
-display, use `python plot_drone_estimation.py --no-show`. Adjust the GPS interval
+display, use `python -m tracking.plot_drone_estimation --no-show`. Adjust the GPS interval
 with `--gps-every 20` (0.5 Hz at the default IMU rate).
 
 ```python
@@ -67,7 +67,7 @@ outside this component.
 
 ## Joint global UGV estimation
 
-`ugv_estimator.py` extends the drone graph with UGV states
+`tracking/ugv_estimator.py` extends the drone graph with UGV states
 `[px, py, vx, vy, ax, ay]` in the fixed world frame. This is the planar
 translational approximation, not the simulator's heading-based unicycle model.
 No enemy controls, heading, or true state are supplied to the estimator.
@@ -107,12 +107,12 @@ est.step(imu=[0.1, 0.0], gps=None, vision=None)
 Run the standalone synthetic demo:
 
 ```bash
-python plot_ugv_estimation.py
+python -m tracking.plot_ugv_estimation
 # Save only:
-python plot_ugv_estimation.py --no-show
+python -m tracking.plot_ugv_estimation --no-show
 ```
 
-Output: `results/ugv_estimation.png`. It shows global trajectory, position
+Output: `results/estimation/ugv_estimation.png`. It shows global trajectory, position
 error, velocity, acceleration, and marginal ±2 standard deviation bands.
 A vision outage from 25–30 seconds illustrates prediction uncertainty. The
 bands are componentwise Gaussian intervals, not joint trajectory guarantees.
@@ -126,9 +126,9 @@ recovery of UGV velocity and acceleration. Existing drone tests also run.
 ## Identical prescribed drone and UGV trajectories
 
 ```bash
-python plot_following.py
+python -m tracking.plot_following
 # Save plot and numerical traces without opening a window:
-python plot_following.py --no-show
+python -m tracking.plot_following --no-show
 ```
 
 This estimator-only experiment assigns both vehicles exactly the same horizontal
@@ -144,9 +144,9 @@ are identical and is not given the analytic path or true initial velocity.
 IMU uses interval-average true acceleration plus bias and noise. GPS and vision arrive
 at 1 Hz; IMU arrives at 10 Hz. Body/world axes remain aligned.
 
-`results/following_trajectories.png` compares true and estimated paths for each
+`results/following/following_trajectories.png` compares true and estimated paths for each
 vehicle, overlapping true paths, and global position errors.
-`results/following_trajectories.npz` stores time, true/estimated states, GPS,
+`results/following/following_trajectories.npz` stores time, true/estimated states, GPS,
 IMU, vision, and true drone acceleration. Drone state columns are p/v/bias;
 UGV columns are p/v/acceleration. Estimates are recorded online.
 This experiment measures estimator performance with perfect prescribed motion;
@@ -162,7 +162,7 @@ small sensor noise does not imply zero estimation error during initialization.
 
 ## Controller using estimated UGV motion
 
-`drone_controller.py` provides `DroneController.command(...)`, accepting only
+`tracking/drone_controller.py` provides `DroneController.command(...)`, accepting only
 current estimated drone/UGV positions and velocities and optional estimated
 UGV acceleration. It uses `u = a_g_hat + 1.2*(p_g_hat + offset - p_d_hat)
 + 2*(v_g_hat-v_d_hat)` and limits acceleration magnitude to 3 m/s².
@@ -170,9 +170,9 @@ Default offset is zero. This is a planar acceleration-level controller with
 ideal lower-level execution; covariance does not directly adjust its gains.
 
 ```bash
-python plot_controlled_following.py
+python -m tracking.plot_controlled_following
 # Or save without a display:
-python plot_controlled_following.py --no-show
+python -m tracking.plot_controlled_following --no-show
 ```
 
 Both vehicles start at the same horizontal position. The drone starts at rest;
@@ -180,13 +180,13 @@ the UGV starts with the velocity of its prescribed curve. The curve is known
 only to the synthetic world and sensor generator. The controller receives
 online GTSAM estimates and has no reference trajectory or future states.
 Commands are computed before the next interval's measurements arrive.
-The estimator-only `plot_following.py` remains a separate experiment.
+The estimator-only `tracking/plot_following.py` remains a separate experiment.
 
 Noise settings match that experiment: GPS/IMU/vision standard deviations
 `1e-4`, initial bias and bias-walk standard deviations `1e-6`, and UGV
 acceleration-walk standard deviation `0.003`. IMU rate is 10 Hz; vision and GPS rates are 1 Hz. The demo adds no separate actuation noise. It assumes aligned
 axes, constant altitude outside the model, and uninterrupted visibility.
-Plots and numerical data are saved as `results/controlled_following*`.
+Plots and numerical data are saved as `results/following/controlled_following*`.
 
 Both following demos use `vision_every = 10` at `dt = 0.1` seconds (1 Hz).
 Between vision updates they pass `vision=None` and log NaN for missing samples.

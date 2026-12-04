@@ -1,7 +1,7 @@
 """Observer drone with constant-velocity Kalman filter and delayed messaging."""
 from collections import deque
 import numpy as np
-from dynamics import integrator
+from pursuit_evasion.dynamics import integrator
 
 
 class KF:

@@ -1,9 +1,9 @@
 import unittest
 import numpy as np
-from ugv_predictor import UGVTrajectoryPredictor
-from run_tracking_environment import simulate
-from tracking_environment import TrackingConfig
-from evaluate_predictions import evaluate
+from tracking.ugv_predictor import UGVTrajectoryPredictor
+from tracking.run_tracking_environment import simulate
+from tracking.tracking_environment import TrackingConfig
+from tracking.evaluate_predictions import evaluate
 
 
 class PredictorTests(unittest.TestCase):

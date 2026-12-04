@@ -9,15 +9,27 @@ conda activate pe_sim
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 ```
 
+## Project layout
+```
+pursuit_evasion/   MPPI pursuit-evasion simulator (env, dynamics, enemies, drone KF, predictors/)
+tracking/          GTSAM drone/UGV estimation, UGV prediction, chance-constrained MPC + their scripts
+tests/             unit tests (python -m unittest discover -s tests -v)
+docs/              per-topic guides (estimation, tracking environments, chance MPC)
+report/            LaTeX report and literature survey
+data/              generated datasets and trained LSTM weights
+results/           plots, videos, and metrics written by the scripts
+```
+Run every command from the repository root with `python -m <package>.<module>`.
+
 ## Run everything (~4 min on CPU)
 ```bash
-python make_dataset.py --episodes 100
-python -m predictors.lstm --epochs 15
-python run_eval.py --predictor const_vel lstm oracle --episodes 50
-python viz.py --predictor lstm --map corridor --seed 10001 --render results/episode.gif
+python -m pursuit_evasion.make_dataset --episodes 100
+python -m pursuit_evasion.predictors.lstm --epochs 15
+python -m pursuit_evasion.run_eval --predictor const_vel lstm oracle --episodes 50
+python -m pursuit_evasion.viz --predictor lstm --map corridor --seed 10001 --render results/pursuit_evasion/episode.gif
 ```
 
-## Files
+## `pursuit_evasion/` files
 | File | Contents |
 |---|---|
 | `config.py` | `Config` dataclass with every parameter and the map presets (`open`, `corridor`, `cluttered`) |
@@ -28,7 +40,7 @@ python viz.py --predictor lstm --map corridor --seed 10001 --render results/epis
 | `mppi.py` | MPPI with goal, collision (`q_k` margins), obstacle and control costs; flee fallback |
 | `predictors/` | `base`, `const_vel`, `oracle`, `lstm` (+ `train`), `diffusion` (stub) |
 | `make_dataset.py` | Ego-frame windows `(hist H, u, fut T)` → `data/{train,val,test}.npz`, split by episode |
-| `run_eval.py` | Metrics table + `results/eval.csv` |
+| `run_eval.py` | Metrics table + `results/pursuit_evasion/eval.csv` |
 | `viz.py` | Episode animation (`--render out.gif` / `out.mp4`, otherwise shown in a window) |
 
 ## Notes
@@ -42,5 +54,10 @@ python viz.py --predictor lstm --map corridor --seed 10001 --render results/epis
 
 The standalone GTSAM tracking environment provides periodic, zigzag, random-walk,
 and random-waypoint UGV policies with circular ground obstacles and a shared
-drone/UGV initial position. See [TRACKING_ENVIRONMENTS.md](TRACKING_ENVIRONMENTS.md)
-for setup, parameters, plots, and animation commands.
+drone/UGV initial position. The code lives in `tracking/`; see the guides:
+
+- [docs/ESTIMATION.md](docs/ESTIMATION.md): GTSAM drone and UGV estimators, following and controlled-following plots
+- [docs/TRACKING_ENVIRONMENTS.md](docs/TRACKING_ENVIRONMENTS.md): environment setup, parameters, prediction evaluation, animations
+- [docs/CHANCE_MPC.md](docs/CHANCE_MPC.md): chance-constrained MPC for the friendly UGV
+
+The tracking code needs `pip install -r requirements-estimation.txt` (GTSAM 4.2, NumPy 1.x).
