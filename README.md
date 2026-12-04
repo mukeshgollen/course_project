@@ -37,3 +37,10 @@ python viz.py --predictor lstm --map corridor --seed 10001 --render results/epis
 - The goal cost uses geodesic distance (grid wavefront), so MPPI routes around walls and through the corridor gap.
 - Conformal margins: set `Config.q` (length `T`) per step.
 - Dataset seeds start at 0; eval/viz seeds start at 10000.
+
+## Drone–UGV obstacle tracking experiments
+
+The standalone GTSAM tracking environment provides periodic, zigzag, random-walk,
+and random-waypoint UGV policies with circular ground obstacles and a shared
+drone/UGV initial position. See [TRACKING_ENVIRONMENTS.md](TRACKING_ENVIRONMENTS.md)
+for setup, parameters, plots, and animation commands.

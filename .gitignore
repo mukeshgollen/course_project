@@ -1,1 +1,32 @@
+# Python bytecode and caches
 __pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+.venv-*/
+venv/
+env/
+
+# Packaging and coverage output
+*.egg-info/
+build/
+dist/
+.coverage
+htmlcov/
+
+# Local secrets and settings
+.env
+.claude/settings.local.json
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
