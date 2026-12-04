@@ -1,0 +1,64 @@
+% Literature survey of trajectory-prediction approaches. Included from project.tex via \input{literature_survey}.
+\section{Literature Survey: Predicting the Enemy}
+\label{sec:lit}
+
+The predictor maps a noisy, delayed estimate history $\hat H_t$, the UGV state $x_t^U$ and the map $\mathcal M$ to $K$ enemy futures, which MPPI then treats as samples of the collision constraint. Our setting places four requirements on it:
+\textbf{(R1) multimodality}, because the enemy switches among pursuit, interception and patrol and can pass either side of an obstacle;
+\textbf{(R2) robustness to input noise}, because its inputs come out of the drone estimation chain rather than ground truth;
+\textbf{(R3) reactivity}, because the enemy responds to the UGV, so the future depends on our own plan;
+\textbf{(R4) speed and data efficiency}, because it is called every planning cycle ($\Delta t=0.1$\,s) on a CPU and is trained on simulated data only.
+We group the literature by how each family meets these requirements.
+
+\subsection{Kinematic models}
+Physics-based models (constant velocity, constant turn rate, and the interacting-multiple-model filter that switches among them) remain the default in tracking~\cite{barshalom2001estimation, lefevre2014survey}. Sch\"oller \emph{et al.}~\cite{scholler2020cvm} showed that a constant-velocity (CV) model matches or beats neural predictors on pedestrian benchmarks, so CV is a strong baseline, not a straw man. It cannot represent intent or obstacles, however, and is unimodal (fails R1). Our horizon of $T=40$ steps (4\,s) is longer than the enemy's mean mode duration (3\,s), so we expect CV to degrade at long horizons, near walls and at mode switches. Sampling velocity noise around the CV estimate adds spread, not alternative modes.
+
+\subsection{Deterministic learned regressors}
+Recurrent encoder--decoders such as Social-LSTM~\cite{alahi2016social} learn motion patterns and interactions from data~\cite{rudenko2020survey}. When trained with an $\ell_2$ loss on multimodal data, they regress to the conditional mean: if the enemy may turn left or right around an obstacle, the prediction goes through the middle, which is the worst possible input for a collision constraint. Our seq2seq LSTM baseline belongs to this family and isolates the value of learning without multimodality.
+
+\subsection{Multimodal predictors}
+\emph{Multi-hypothesis regression.} MTP~\cite{cui2019mtp} and MultiPath~\cite{chai2019multipath} output $K$ trajectories and mode probabilities in one forward pass, trained with a winner-takes-all loss. They are cheap and stable to train, but $K$ is fixed and heads can collapse onto the same mode.
+
+\emph{Latent-variable generative models.} CVAEs (Trajectron++~\cite{salzmann2020trajectron}) and GANs (Social GAN~\cite{gupta2018socialgan}, which introduced the variety loss and the minADE$_K$ metric) sample futures from a learned latent space. Goal-conditioned variants such as PECNet~\cite{mangalam2020pecnet} first sample an endpoint, which makes intent explicit. In our simulator the enemy's goal is the UGV, an interception point or a patrol waypoint, so this structure matches well.
+
+\emph{Diffusion models.} Denoising diffusion~\cite{ho2020ddpm} has become the most expressive option for trajectory distributions. MID~\cite{gu2022mid} denoises a future trajectory conditioned on an encoded history. LED~\cite{mao2023led} replaces most denoising steps with a learned initializer, which speeds sampling by more than an order of magnitude. MotionDiffuser~\cite{jiang2023motiondiffuser} adds cost- and constraint-guided sampling at inference. CADENCE~\cite{ye2023cadence} is closest to our setting: it predicts adversary locations from sparse observations in a pursuit--evasion domain and uses constraint-guided sampling to cut predicted obstacle collisions by 90\%. In the same domain, GrAMMI~\cite{ye2023grammi} models the adversary under partial observability with a Gaussian-mixture output, a strong mixture baseline. Diffusion's advantages for us are: no mode averaging (R1); map constraints can be imposed at sampling time without retraining; and $K$ is free at test time. Its costs are iterative sampling (R4), which DDIM~\cite{song2021ddim} mitigates by sampling in 10--20 deterministic steps, and a larger data requirement.
+
+\subsection{Robustness to upstream estimation noise}
+Most forecasters are trained and evaluated on ground-truth histories. Weng \emph{et al.}~\cite{weng2022whose} report that predictors degrade sharply when fed real tracker outputs. Ivanovic \emph{et al.}~\cite{ivanovic2022propagating} condition the predictor on the perception covariance and add a loss that propagates it into the output distribution, producing calibrated rather than overconfident forecasts. For us this means: (i) training histories must come from the actual drone--KF--link chain, as ours do; (ii) the KF covariance is an informative extra input; (iii) matched versus mismatched training and test noise is an experimental axis in its own right (R2).
+
+\subsection{From prediction accuracy to planning performance}
+Tran \emph{et al.}~\cite{tran2023truly} show that open-loop ADE/FDE correlates poorly with closed-loop driving performance. Their explanation is a \emph{dynamics gap}: logged agents do not react to the ego vehicle. They also show that predictor latency matters in closed loop. This justifies our choice to report success, capture and clearance alongside minADE$_K$/minFDE$_K$, and it bears directly on R3. Our dataset is collected with the UGV driven by a fixed planner, so a predictor evaluated with a different planner faces covariate shift. Conditional forecasting~\cite{rhinehart2019precog} conditions predictions on the ego's candidate plan and would remove this gap, but it requires one predictor call per MPPI rollout and is beyond our compute budget. Finally, conformal prediction~\cite{lindemann2023conformal, dixit2023adaptive} wraps \emph{any} predictor with distribution-free, per-step safety margins, which turns prediction error into a calibrated constraint inflation for MPPI.
+
+\subsection{Implication for the estimation stage}
+The literature supports the decomposition we already use, a model-based tracker followed by a learned forecaster~\cite{lefevre2014survey, rudenko2020survey}, rather than putting the learned model inside the filter. The CV Kalman filter is a weak, short-horizon motion prior; its process noise $\mathbf Q_g$ absorbs the enemy's manoeuvres over one step ($\Delta t=0.1$\,s), while long-horizon intent is left to the learned predictor. An IMM filter (CV plus coordinated turn) is a cheap improvement if filter lag at turns dominates the estimation RMSE. We therefore keep the KF fixed and treat $\sigma_{\rm obs}$ as the swept variable. Passing $\mathbf P_{g,k}$ to the predictor~\cite{ivanovic2022propagating} is an optional extension.
+
+\begin{table*}[t]
+\centering
+\caption{Prediction families against the requirements of Section~\ref{sec:lit}. \checkmark: met; $\sim$: partly met; --: not met.}
+\label{tab:lit}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccll@{}}
+\toprule
+\textbf{Family (examples)} & \textbf{R1 multimod.} & \textbf{Uses map} & \textbf{R2 noise} & \textbf{R4 cost/call} & \textbf{Data need} & \textbf{Role in this study} \\
+\midrule
+CV / IMM~\cite{scholler2020cvm,barshalom2001estimation} & -- / $\sim$ & -- & via filter & $\ll$1\,ms & none & Baseline \\
+Deterministic LSTM~\cite{alahi2016social} & -- & optional & noisy training & $\sim$1--2\,ms & low & Baseline \\
+Multi-hypothesis WTA~\cite{cui2019mtp,chai2019multipath} & \checkmark\ (fixed $K$) & optional & noisy training & $\sim$1--2\,ms & low & Ablation (new) \\
+CVAE/GAN/goal~\cite{salzmann2020trajectron,gupta2018socialgan,mangalam2020pecnet} & \checkmark & \checkmark & $\sim$~\cite{ivanovic2022propagating} & a few ms & medium & Discussed only \\
+Diffusion~\cite{gu2022mid,mao2023led,jiang2023motiondiffuser,ye2023cadence} & \checkmark & \checkmark\ (+guidance) & noisy training & 10--100\,ms (DDIM) & med.--high & Main method \\
+Oracle (true policy) & -- & \checkmark & n/a & simulator & n/a & Upper bound \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Proposed predictor set}
+Based on the survey, we propose to compare the following predictors in closed loop. P2--P4 share one history encoder (LSTM over ego-frame positions and finite-difference velocities, with the UGV state), so their differences come from the output distribution alone:
+\begin{enumerate}
+\item \textbf{P0 No drone}: CV on the UGV's own short-range sensing. Lower bound; measures the value of the drone.
+\item \textbf{P1 CV}: kinematic baseline~\cite{scholler2020cvm}.
+\item \textbf{P2 Deterministic LSTM}: learned, unimodal.
+\item \textbf{P3 Multi-hypothesis LSTM}: $K$ heads with a winner-takes-all loss~\cite{cui2019mtp}. Learned and multimodal, but not diffusion. Without P3, a diffusion gain over P2 could come from multimodality alone rather than from diffusion.
+\item \textbf{P4 Conditional diffusion}: MID-style~\cite{gu2022mid} denoiser over the $T\times2$ future, conditioned on the shared encoding and a local occupancy patch, sampled with DDIM~\cite{song2021ddim}. Optional obstacle-guided sampling as in CADENCE~\cite{ye2023cadence}.
+\item \textbf{P5 Oracle}: upper bound.
+\end{enumerate}
+Each predictor can optionally be wrapped with conformal margins~\cite{lindemann2023conformal}, which isolates the effect of predictor shape from that of calibrated constraint inflation.
