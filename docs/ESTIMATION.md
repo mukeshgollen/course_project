@@ -28,7 +28,7 @@ display, use `python -m tracking.plot_drone_estimation --no-show`. Adjust the GP
 with `--gps-every 20` (0.5 Hz at the default IMU rate).
 
 ```python
-from drone_estimator import DroneEstimator
+from tracking.drone_estimator import DroneEstimator
 
 est = DroneEstimator(gps=[0.0, 0.0], dt=0.1)
 # Average body-frame horizontal acceleration over [t0, t1], in m/s^2.
@@ -93,7 +93,7 @@ Global localization remains dependent on the drone's GPS anchor; relative
 vision alone does not establish a global origin.
 
 ```python
-from ugv_estimator import UGVEstimator
+from tracking.ugv_estimator import UGVEstimator
 
 est = UGVEstimator(gps=[0., 0.], vision=[5., -2.], dt=0.1)
 # IMU covers the interval; GPS and vision are at its endpoint.
