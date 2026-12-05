@@ -1,0 +1,7 @@
+# CUDA 12.8 wheel of PyTorch; use the CPU index if there is no GPU.
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch>=2.5
+# GTSAM 4.2 Python wheels require NumPy 1.x.
+numpy>=1.24,<2
+gtsam==4.2
+matplotlib>=3.7,<4

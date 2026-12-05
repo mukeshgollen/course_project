@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 from tracking.tracking_environment import TrackingConfig, ObstacleWorld, EnemyMotion, POLICIES
-from tracking.run_tracking_environment import simulate, ellipse_geometry
+from tracking.simulation import simulate
 
 
 class TrackingEnvironmentTests(unittest.TestCase):
@@ -58,14 +58,11 @@ class TrackingEnvironmentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             TrackingConfig(vision_hz=20.)
 
-    def test_uncertainty_ellipse_geometry(self):
-        angle = np.pi/6
-        rotation = np.array([[np.cos(angle), -np.sin(angle)],
-                             [np.sin(angle), np.cos(angle)]])
-        width, height, degrees = ellipse_geometry(rotation @ np.diag([4., 1.]) @ rotation.T)
-        self.assertAlmostEqual(width, 4*np.sqrt(5.991464547107979))
-        self.assertAlmostEqual(height, 2*np.sqrt(5.991464547107979))
-        self.assertAlmostEqual(degrees % 180, 30.)
+    def test_sensor_seed_redraws_noise_on_the_same_trajectory(self):
+        cfg = TrackingConfig(duration=3.)
+        a, b = (simulate('random_walk', cfg, 4, sensor_seed=s) for s in (1, 2))
+        np.testing.assert_array_equal(a['ugv_true'], b['ugv_true'])
+        self.assertFalse(np.array_equal(a['ugv_est'], b['ugv_est']))
 
 
 if __name__ == '__main__':

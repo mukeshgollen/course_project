@@ -2,22 +2,10 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.ipynb_checkpoints/
 
 # Virtual environments
 .venv/
 .venv-*/
-venv/
-env/
-
-# Packaging and coverage output
-*.egg-info/
-build/
-dist/
-.coverage
-htmlcov/
 
 # Local secrets and settings
 .env
@@ -30,3 +18,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 *:Zone.Identifier
+
+# Generated datasets, checkpoints and caches
+data/

@@ -1,1 +1,1 @@
-"""GTSAM drone/UGV tracking, prediction, and chance-constrained MPC."""
+"""Drone tracking of an enemy UGV: estimation, forecasting and conformal safety margins."""

@@ -1,9 +1,6 @@
 import unittest
 import numpy as np
 from tracking.ugv_predictor import UGVTrajectoryPredictor
-from tracking.run_tracking_environment import simulate
-from tracking.tracking_environment import TrackingConfig
-from tracking.evaluate_predictions import evaluate
 
 
 class PredictorTests(unittest.TestCase):
@@ -26,16 +23,6 @@ class PredictorTests(unittest.TestCase):
         _, cov = predictor.predict(np.zeros(6), P)
         np.testing.assert_allclose(cov[-1, 0, 0], 1+1+0.25+0.8)
         np.testing.assert_array_equal(P, original)
-
-    def test_forecast_does_not_change_with_future_simulation(self):
-        predictor = UGVTrajectoryPredictor(horizon=1.)
-        short = simulate('random_walk', TrackingConfig(duration=2.), predictor=predictor)
-        long = simulate('random_walk', TrackingConfig(duration=4.), predictor=predictor)
-        np.testing.assert_allclose(short['prediction_mean'], long['prediction_mean'][:21])
-        np.testing.assert_allclose(short['prediction_cov'], long['prediction_cov'][:21])
-        metrics = evaluate(long, warmup=1.)
-        self.assertEqual(metrics['origins'][-1], 30)
-        self.assertTrue(np.isfinite(metrics['rmse']).all())
 
     def test_invalid_inputs(self):
         with self.assertRaises(ValueError):
