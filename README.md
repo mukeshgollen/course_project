@@ -10,6 +10,86 @@ plans with MPC around the safety circle.
 
 ![Coverage and radius on six channel conditions](results/conformal/coverage_by_channel.png)
 
+## Setup
+
+Python 3.10. GTSAM 4.2 wheels need NumPy 1.x. The animations need `ffmpeg` on your `PATH`.
+
+```bash
+python3 -m venv .venv-estimation
+source .venv-estimation/bin/activate
+pip install -r requirements.txt
+```
+
+## Reproducing the results
+
+Run from the repository root. `data/` (datasets, checkpoints, caches) is not in git, so the first
+two steps create it.
+
+```bash
+# 1. forecasting datasets -> data/forecasting/{train,val,test}.npz
+python -m tracking.forecasting.dataset
+
+# 2. train the three predictors -> data/forecasting/models/
+for v in nll input psu; do python -m tracking.forecasting.train --variant $v --seed 0; done
+
+# 3. forecasting benchmark -> results/forecasting/
+python -m tracking.forecasting.evaluate
+
+# 4. CM-CRC benchmark -> results/conformal/{metrics.csv,summary.md}
+python -m tracking.conformal.experiment
+
+# 5. closed-loop MPC benchmark -> results/closed_loop/
+python -m tracking.conformal.closed_loop
+
+# 6. figures and animations -> results/conformal/ and results/closed_loop/
+python -m tracking.conformal.visualize
+```
+
+Step 4 took about 50 minutes with an RTX 4090 and 30 simulation workers. For a quick check use
+`--calibration 150 --test 300 --output-dir /tmp/quick`. Use `--device cpu` and `--workers` to match
+your machine. Steps 5 and 6 read the simulated errors cached in `data/conformal/scores.npz`, and create it if
+it is missing; delete that file after changing the model or the simulator. Step 5 took about 75 minutes
+at 300 episodes (use `--episodes 8` for a quick check). Step 6 draws the closed-loop figures only if
+`results/closed_loop/metrics.csv` exists.
+
+## Code layout
+
+```
+tracking/
+  tracking_environment.py   24 x 24 m obstacle world and the four enemy motion policies
+  drone_estimator.py        drone GPS/IMU fusion (GTSAM iSAM2)
+  ugv_estimator.py          joint drone/UGV estimation with the relative camera measurement
+  drone_controller.py       drone following controller, uses estimates only
+  simulation.py             closed-loop episode: truth, measurements, estimates, covariances
+  ugv_predictor.py          Gaussian extrapolation baseline
+  forecasting/
+    dataset.py              episodes and forecasting windows
+    model.py                predictor variants nll, input, psu
+    train.py, evaluate.py   training and the forecasting benchmark
+    trajectron_pp/          vendored Trajectron++ model code (MIT, see its README)
+  planning/
+    mpc.py                  receding-horizon MPC with one exclusion disk per step
+    friendly.py             the friendly UGV shuttling between goals, and the collision audit
+  conformal/
+    calibrate.py            conformal risk control threshold
+    channel.py              channel conditions, data splits, packet ages
+    rollouts.py             replay trajectories with redrawn noise and forecast them
+    margins.py              the four compared safety margins
+    experiment.py           open-loop coverage benchmark
+    closed_loop.py          closed-loop MPC benchmark
+    cache.py                cached calibration errors
+    visualize.py            builds figures.py and animations.py outputs (shared style.py)
+tests/                      unit tests
+results/                    benchmark tables, figures and animations
+report/                     LaTeX sources
+```
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -v
+```
+
 ## Method
 
 1. **Estimate.** A joint drone/UGV factor graph (GTSAM iSAM2) fuses drone IMU (10 Hz), GPS (1 Hz)
@@ -124,82 +204,4 @@ Ivanovic et al. ([arXiv:2110.03267](https://arxiv.org/abs/2110.03267)); their co
 so details are our choice. All metrics, including level-set calibration, are in
 [results/forecasting/summary.md](results/forecasting/summary.md).
 
-## Setup
 
-Python 3.10. GTSAM 4.2 wheels need NumPy 1.x. The animations need `ffmpeg` on your `PATH`.
-
-```bash
-python3 -m venv .venv-estimation
-source .venv-estimation/bin/activate
-pip install -r requirements.txt
-```
-
-## Reproducing the results
-
-Run from the repository root. `data/` (datasets, checkpoints, caches) is not in git, so the first
-two steps create it.
-
-```bash
-# 1. forecasting datasets -> data/forecasting/{train,val,test}.npz
-python -m tracking.forecasting.dataset
-
-# 2. train the three predictors -> data/forecasting/models/
-for v in nll input psu; do python -m tracking.forecasting.train --variant $v --seed 0; done
-
-# 3. forecasting benchmark -> results/forecasting/
-python -m tracking.forecasting.evaluate
-
-# 4. CM-CRC benchmark -> results/conformal/{metrics.csv,summary.md}
-python -m tracking.conformal.experiment
-
-# 5. closed-loop MPC benchmark -> results/closed_loop/
-python -m tracking.conformal.closed_loop
-
-# 6. figures and animations -> results/conformal/ and results/closed_loop/
-python -m tracking.conformal.visualize
-```
-
-Step 4 took about 50 minutes with an RTX 4090 and 30 simulation workers. For a quick check use
-`--calibration 150 --test 300 --output-dir /tmp/quick`. Use `--device cpu` and `--workers` to match
-your machine. Steps 5 and 6 read the simulated errors cached in `data/conformal/scores.npz`, and create it if
-it is missing; delete that file after changing the model or the simulator. Step 5 took about 75 minutes
-at 300 episodes (use `--episodes 8` for a quick check). Step 6 draws the closed-loop figures only if
-`results/closed_loop/metrics.csv` exists.
-
-## Code layout
-
-```
-tracking/
-  tracking_environment.py   24 x 24 m obstacle world and the four enemy motion policies
-  drone_estimator.py        drone GPS/IMU fusion (GTSAM iSAM2)
-  ugv_estimator.py          joint drone/UGV estimation with the relative camera measurement
-  drone_controller.py       drone following controller, uses estimates only
-  simulation.py             closed-loop episode: truth, measurements, estimates, covariances
-  ugv_predictor.py          Gaussian extrapolation baseline
-  forecasting/
-    dataset.py              episodes and forecasting windows
-    model.py                predictor variants nll, input, psu
-    train.py, evaluate.py   training and the forecasting benchmark
-    trajectron_pp/          vendored Trajectron++ model code (MIT, see its README)
-  planning/
-    mpc.py                  receding-horizon MPC with one exclusion disk per step
-    friendly.py             the friendly UGV shuttling between goals, and the collision audit
-  conformal/
-    calibrate.py            conformal risk control threshold
-    channel.py              channel conditions, data splits, packet ages
-    rollouts.py             replay trajectories with redrawn noise and forecast them
-    margins.py              the four compared safety margins
-    experiment.py           open-loop coverage benchmark
-    closed_loop.py          closed-loop MPC benchmark
-    cache.py                cached calibration errors
-    visualize.py            builds figures.py and animations.py outputs (shared style.py)
-tests/                      unit tests
-results/                    benchmark tables, figures and animations
-report/                     LaTeX sources
-```
-
-## Tests
-
-```bash
-python -m unittest discover -s tests -v
-```
