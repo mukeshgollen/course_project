@@ -22,6 +22,7 @@ CHANNELS = {
     '0.4 m, 0.4 s, 50%':  (0.4, 2, 0.5),
 }
 NOMINAL_SIGMA = CHANNELS['nominal'][0]
+COMBINED = '0.4 m, 0.4 s, 50%'
 
 
 def ages(rng, count, latency, loss, k):
