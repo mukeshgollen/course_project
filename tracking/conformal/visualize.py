@@ -8,35 +8,36 @@ Needs ffmpeg for the animations.
 """
 import argparse
 import csv
-from multiprocessing import get_context
 from pathlib import Path
 import numpy as np
-from tracking.conformal.animations import animate_calibration, animate_episode
-from tracking.conformal.channel import CAL_SEED, TEST_SEED, CHANNELS, NOMINAL_SIGMA
-from tracking.conformal.figures import plot_ages, plot_channels
+from tracking.conformal.animations import animate_calibration, animate_closed_loop, animate_episode
+from tracking.conformal.channel import CHANNELS, COMBINED, NOMINAL_SIGMA
+from tracking.conformal import closed_loop
+from tracking.conformal.figures import plot_ages, plot_channels, plot_closed_loop
 from tracking.conformal.margins import Margins
-from tracking.conformal.rollouts import forecast_errors
+from tracking.conformal.cache import load_errors
 
-COMBINED = '0.4 m, 0.4 s, 50%'
 AHEAD = 5    # lookahead of the age figure and the episode animation, in steps (1 s)
 
 
-def load_errors(path, model, calibration, test, workers):
-    """Error vectors and spreads: 'good' and 'hard' calibration, 'test' on the combined link."""
-    if not path.exists():
-        sigma = CHANNELS[COMBINED][0]
-        splits = (('good', CAL_SEED, calibration, NOMINAL_SIGMA, 4),
-                  ('hard', CAL_SEED, calibration, sigma, 4),
-                  ('test', TEST_SEED, test, sigma, 1))
-        data = {}
-        with get_context('spawn').Pool(workers) as pool:
-            for name, first, count, noise, draws in splits:
-                data[name+'_vector'], data[name+'_scale'] = forecast_errors(
-                    model, pool, range(first, first+count), noise, draws)
-                print(f'simulated {name}', flush=True)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        np.savez(path, **data)
-    return dict(np.load(path))
+def draw_closed_loop(model, errors, folder, results):
+    """Collision figure and a side-by-side animation of one closed-loop episode.
+
+    The animated episode is the first one on the combined channel where the nominal
+    margin collided and CM-CRC did not; it illustrates the table and is not typical.
+    """
+    with (results/'metrics.csv').open() as f:
+        rows = list(csv.DictReader(f))
+    plot_closed_loop(rows, folder/'collisions_by_channel.png', closed_loop.CHANNEL_NAMES,
+                     list(closed_loop.METHODS), closed_loop.METHODS)
+    hit = {m: {int(r['seed']) for r in rows if r['channel'] == COMBINED and r['method'] == m
+               and r['collision'] == 'True'} for m in ('nominal', 'fixed')}
+    seeds = sorted(hit['nominal']-hit['fixed']) or [closed_loop.SEED]
+    methods = ('nominal', 'fixed')
+    episode = closed_loop.replay(model, errors, seeds[0], COMBINED, methods)
+    animate_closed_loop(episode, methods, closed_loop.METHODS, folder/'closed_loop.mp4',
+                        closed_loop.START_STEP)
+    print('animated closed-loop seed', seeds[0], flush=True)
 
 
 def main():
@@ -45,6 +46,8 @@ def main():
     parser.add_argument('--model', type=Path,
                         default=Path('data/forecasting/models/input_seed0.pt'))
     parser.add_argument('--results', type=Path, default=Path('results/conformal'))
+    parser.add_argument('--closed-loop', type=Path, default=Path('results/closed_loop'),
+                        help='folder of tracking.conformal.closed_loop results; skipped if absent')
     parser.add_argument('--cache', type=Path, default=Path('data/conformal/scores.npz'))
     parser.add_argument('--calibration', type=int, default=3000)
     parser.add_argument('--test', type=int, default=12000)
@@ -66,6 +69,8 @@ def main():
     share = animate_episode(model, margins, COMBINED, AHEAD, args.results/'episode.mp4')
     print('share of this run inside each circle:',
           {key: f'{100*value:.1f}%' for key, value in share.items()})
+    if (args.closed_loop/'metrics.csv').exists():
+        draw_closed_loop(model, data, args.closed_loop, args.closed_loop)
     print('wrote figures and animations to', args.results)
 
 

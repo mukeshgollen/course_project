@@ -4,8 +4,9 @@ A drone tracks an enemy UGV and relays its estimate to a friendly vehicle over a
 the camera is noisy, packets arrive late and some are lost. The question is how large a safety
 circle around the forecast enemy position must be so that it contains the enemy 95% of the time.
 
-This repository holds the CM-CRC method (channel-marginalised conformal risk control) and the
-benchmarks that evaluate it.
+This repository holds the CM-CRC method (channel-marginalised conformal risk control) and two
+benchmarks: an open-loop coverage benchmark, and a closed-loop benchmark in which a friendly UGV
+plans with MPC around the safety circle.
 
 ![Coverage and radius on six channel conditions](results/conformal/coverage_by_channel.png)
 
@@ -20,6 +21,7 @@ benchmarks that evaluate it.
    The radius is the smallest `r` with `(Σ L_i(r) + 1) / (n + 1) ≤ δ`.
 4. **Look up online.** A packet of age `a`, used `k` steps ahead, has depth `h = a + k`. The vehicle
    reads the radius for that `h`, so the circle grows as its information gets older.
+5. **Plan.** A friendly UGV runs an MPC that keeps outside each forecast circle (closed-loop benchmark).
 
 The 95% guarantee is an average over trajectories, noise and packet ages. It assumes that
 calibration and test trajectories (including their forecast times) are exchangeable, that the sensor
@@ -65,6 +67,44 @@ All results come from this planar simulator with Gaussian sensor noise and one t
 
 Animations: [how the radius is calibrated](results/conformal/calibration.mp4) and
 [one run on the combined channel](results/conformal/episode.mp4).
+
+## Closed-loop benchmark
+
+A friendly UGV shuttles between (22, 2) and (2, 2) while an enemy follows one of four motion policies
+and ignores it. The vehicle replans at 5 Hz with an MPC (3 s horizon, up to 1.2 m/s). It sees the enemy only
+through the relayed forecast and a safety circle per planning step. Every method uses the same 5%
+risk, split over the 15 steps, and the same enemy paths and packet arrivals. A collision is a true
+centre distance under 0.6 m, which the planner never sees. If the full circle cannot be met the
+planner shrinks it step by step and stops only as a last resort; the "relaxed" column is how often that
+happens. Past the 3 s forecast, a circle grows at the enemy's speed limit.
+
+300 enemy paths per link. Collisions in % of episodes (95% Wilson interval); goals are the mean number
+reached in the 44 s run.
+
+| Link | No margin | Gaussian chance constraint | Calibrated at nominal | Recalibrated | CM-CRC | CM-CRC, scaled |
+|---|---|---|---|---|---|---|
+| nominal | 37.3 | 8.0 | 3.3 | 3.3 | 3.7 | 3.0 |
+| latency 1.0 s | 52.7 | 18.7 | 9.7 | 6.7 | 8.3 | 6.3 |
+| loss 50% | 43.3 | 7.3 | 3.3 | 3.0 | 2.7 | 3.0 |
+| 0.4 m, 0.4 s, 50% | 49.7 | 34.0 | 16.3 | 11.7 | 10.0 | 9.0 |
+
+![Collisions by link and margin](results/closed_loop/collisions_by_channel.png)
+
+What the numbers support, and what they do not:
+
+- Any calibrated circle cuts collisions several-fold against no margin and against the Gaussian
+  chance constraint, whose own 95% disk held the enemy only 78–80% of the time.
+- Between the calibrated circles the differences are small. Paired on the same episodes, CM-CRC beats
+  the nominal circle on the hardest link only (35 episodes collide only with nominal, 16 only with CM-CRC,
+  sign test p = 0.01). Against recalibration it is not significantly different on any link.
+- On the hardest link CM-CRC's larger circles cost progress: it reaches a goal in 84% of the episodes,
+  against 98% for the nominal circle and 99% for recalibration.
+- Coverage is per step, and the planner relaxes the circle in 17–31% of the steps, so collisions are not
+  bounded by 5%. On the hardest link, half of CM-CRC's collisions (15 of 30) are against the zigzag enemy.
+
+Full table: [results/closed_loop/summary.md](results/closed_loop/summary.md);
+[animation of one episode](results/closed_loop/closed_loop.mp4), chosen as the first where the nominal
+circle collided and CM-CRC did not, so it is illustrative, not typical.
 
 ## Forecasting benchmark
 
@@ -112,14 +152,19 @@ python -m tracking.forecasting.evaluate
 # 4. CM-CRC benchmark -> results/conformal/{metrics.csv,summary.md}
 python -m tracking.conformal.experiment
 
-# 5. figures and animations -> results/conformal/
+# 5. closed-loop MPC benchmark -> results/closed_loop/
+python -m tracking.conformal.closed_loop
+
+# 6. figures and animations -> results/conformal/ and results/closed_loop/
 python -m tracking.conformal.visualize
 ```
 
 Step 4 took about 50 minutes with an RTX 4090 and 30 simulation workers. For a quick check use
 `--calibration 150 --test 300 --output-dir /tmp/quick`. Use `--device cpu` and `--workers` to match
-your machine. Step 5 caches its simulated errors in `data/conformal/scores.npz`; delete that file
-after changing the model or the simulator.
+your machine. Steps 5 and 6 read the simulated errors cached in `data/conformal/scores.npz`, and create it if
+it is missing; delete that file after changing the model or the simulator. Step 5 took about 75 minutes
+at 300 episodes (use `--episodes 8` for a quick check). Step 6 draws the closed-loop figures only if
+`results/closed_loop/metrics.csv` exists.
 
 ## Code layout
 
@@ -136,12 +181,17 @@ tracking/
     model.py                predictor variants nll, input, psu
     train.py, evaluate.py   training and the forecasting benchmark
     trajectron_pp/          vendored Trajectron++ model code (MIT, see its README)
+  planning/
+    mpc.py                  receding-horizon MPC with one exclusion disk per step
+    friendly.py             the friendly UGV shuttling between goals, and the collision audit
   conformal/
     calibrate.py            conformal risk control threshold
     channel.py              channel conditions, data splits, packet ages
     rollouts.py             replay trajectories with redrawn noise and forecast them
     margins.py              the four compared safety margins
-    experiment.py           CM-CRC benchmark
+    experiment.py           open-loop coverage benchmark
+    closed_loop.py          closed-loop MPC benchmark
+    cache.py                cached calibration errors
     visualize.py            builds figures.py and animations.py outputs (shared style.py)
 tests/                      unit tests
 results/                    benchmark tables, figures and animations

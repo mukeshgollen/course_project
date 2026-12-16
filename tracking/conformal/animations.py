@@ -166,3 +166,54 @@ def animate_episode(model, margins, channel, ahead, path):
     save_still(fig, update, len(now)//2, path, 'middle_frame', dpi=110)
     plt.close(fig)
     return {m: inside[m].mean() for m in SHOWN}
+
+
+def animate_closed_loop(episode, methods, names, path, first, ahead=5):
+    """Friendly UGV and enemy under two margin methods, side by side, on the same episode.
+
+    episode: output of closed_loop.replay. Draws the circle `ahead` steps into the plan.
+    """
+    truth, runs = episode['truth'], episode['runs']
+    frames = np.arange(first, len(truth), 2)
+    fig, axes = plt.subplots(1, len(methods), figsize=(6.2*len(methods), 6.8), layout='constrained')
+    artists = []
+    for ax, method in zip(axes, methods):
+        draw_world(ax, episode['obstacles'])
+        trail, = ax.plot([], [], color='black', linewidth=1.3)
+        enemy, = ax.plot([], [], 'o', color='#444444', markersize=11, label='Enemy')
+        friend, = ax.plot([], [], 's', color='#1b9e77', markersize=10, label='Friendly UGV')
+        route, = ax.plot([], [], '-', color='#1b9e77', linewidth=1.5, alpha=0.8, label='Planned path')
+        centre, = ax.plot([], [], '+', color='#e08a00', markersize=11, markeredgewidth=2,
+                          linestyle='none', label=f'Forecast {ahead*DT:g} s ahead')
+        circle = Circle((0, 0), 1, fill=False, edgecolor='#e08a00', linewidth=2.2,
+                        label='Safety circle')
+        ax.add_patch(circle)
+        text = ax.text(0.5, 1.02, '', transform=ax.transAxes, ha='center', fontsize=11)
+        ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.1), ncols=3, frameon=False, fontsize=8)
+        solved = runs[method]['solved']
+        last = np.maximum.accumulate(np.where(solved, np.arange(len(solved)), -1))
+        artists.append((method, trail, enemy, friend, route, centre, circle, text, last))
+
+    def update(i):
+        k = frames[i]
+        for method, trail, enemy, friend, route, centre, circle, text, last in artists:
+            run = runs[method]
+            trail.set_data(*truth[max(0, k-60):k+1].T)
+            enemy.set_data(*truth[k:k+1].T)
+            friend.set_data(*run['friendly'][k:k+1, :2].T)
+            j = last[k]
+            if j >= 0:
+                route.set_data(*run['plans'][j].T)
+                centre.set_data(*run['centres'][j][ahead-1:ahead].T)
+                circle.center = tuple(run['centres'][j][ahead-1])
+                circle.set_radius(run['margins'][j][ahead-1])
+            hit = (run['clearance'][first:k+1] < 0).any()
+            text.set_text(f"{names[method]}  |  {k*0.1:.1f} s  |  "
+                          f"{'COLLISION' if hit else 'no collision'}")
+            text.set_color('#d62728' if hit else 'black')
+
+    animation = FuncAnimation(fig, update, frames=len(frames))
+    animation.save(path, writer=FFMpegWriter(fps=10), dpi=110)
+    update(len(frames)//2)
+    fig.savefig(path.with_name(path.stem+'_middle_frame.png'), dpi=110)
+    plt.close(fig)
